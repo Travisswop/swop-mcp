@@ -626,7 +626,7 @@ export function buildServer(authHeader?: string, opts: { profile?: ServerProfile
     {
       title: 'Post to my Swop feed',
       description:
-        "Publish a PUBLIC post to the Swop feed as the linked account's SmartSite: a caption plus up to 4 images. Each image may be an https URL, a data:image/...;base64 URI, or bare base64 (PNG/JPEG/GIF/WebP, max 5 MB; keep inline images under ~3 MB total so the request fits). TWO-STEP like swop_send: call WITHOUT confirm to get a preview — Swop hosts the images and returns who it posts as, the exact caption, the hosted image URLs and a previewId. Show the user that exact caption and every image and get an explicit yes. Then call again with the SAME caption and smartsiteId, the `images` array exactly as the preview returned it, the previewId, and confirm: true. Any change after the preview is refused — preview again. Each preview publishes at most once: re-confirming it returns the same post (duplicate: true). Never confirm before the user has seen the preview.",
+        "Publish a PUBLIC post to the Swop feed as the linked account's SmartSite: a caption plus up to 4 media items — images and/or ONE video. Each image may be an https URL, a data:image/...;base64 URI, or bare base64 (PNG/JPEG/GIF/WebP, max 5 MB; keep inline images under ~3 MB total so the request fits). A video goes in `video` (never in `images`) as an https URL to the video FILE itself — e.g. a direct .mp4 such as a video.twimg.com link — not a page like an x.com/status URL; mp4/mov/m4v/webm, max 2 minutes and 100 MB, stored as mp4. Only post clips you have the right to repost, and credit the source in the caption. TWO-STEP like swop_send: call WITHOUT confirm to get a preview — Swop hosts the media and returns who it posts as, the exact caption, the hosted image URLs, the hosted `video` URL and a previewId. Show the user that exact caption and all media and get an explicit yes. Then call again with the SAME caption and smartsiteId, the `images` array and `video` exactly as the preview returned them, the previewId, and confirm: true. Any change after the preview is refused — preview again. Each preview publishes at most once: re-confirming it returns the same post (duplicate: true). Never confirm before the user has seen the preview.",
       inputSchema: {
         caption: z.string().max(2000).optional().describe('Post text. Hashtags and @handle.swop.id mentions work as in the app'),
         images: z
@@ -634,18 +634,23 @@ export function buildServer(authHeader?: string, opts: { profile?: ServerProfile
           .max(4)
           .optional()
           .describe('Images: https URLs, data:image/...;base64 URIs, or base64. On confirm, pass the hosted URLs from the preview'),
+        video: z
+          .string()
+          .url()
+          .optional()
+          .describe('One video: an https URL to the video file (direct .mp4/.mov/.m4v/.webm, max 2 min / 100 MB). On confirm, pass the hosted video URL from the preview'),
         smartsiteId: z.string().optional().describe('Post as this SmartSite (default: primary). Ids from swop_get_my_profile'),
         previewId: z.string().optional().describe('From the preview step'),
         confirm: z.boolean().optional().describe('true ONLY after the user explicitly approved the preview'),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
-    ({ caption, images, smartsiteId, previewId, confirm }) =>
+    ({ caption, images, video, smartsiteId, previewId, confirm }) =>
       run(async () => {
         // Images go to the backend as given; it hosts them behind the token
         // check. Uploading here, before any token was validated, made this an
         // unauthenticated image host.
-        const body = omitUndefined({ caption: caption ?? '', images: images ?? [], smartsiteId });
+        const body = omitUndefined({ caption: caption ?? '', images: images ?? [], video, smartsiteId });
         if (confirm && previewId) {
           return authedCall('POST', '/api/v5/mcp/feed/posts', { ...body, previewId, confirm: true });
         }
