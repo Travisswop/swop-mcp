@@ -28,6 +28,7 @@ export const AUTHED_TOOL_NAMES: ReadonlySet<string> = new Set([
   'swop_add_link',
   'swop_remove_link',
   'swop_create_feed_post',
+  'swop_publish_blog',
   'swop_create_product',
   'swop_feature_product',
   'swop_list_my_products',
@@ -659,6 +660,29 @@ export function buildServer(authHeader?: string, opts: { profile?: ServerProfile
         // Trim only matters when Swop fetches the video; the confirm sends the hosted clip.
         return authedCall('POST', '/api/v5/mcp/feed/posts/preview', omitUndefined({ ...body, videoStart, videoEnd }));
       }),
+  );
+
+  server.registerTool(
+    'swop_publish_blog',
+    {
+      title: 'Publish a blog post on my SmartSite',
+      description:
+        "PUBLISHES PUBLICLY, immediately, on the linked account's SmartSite Blog tab — anyone with the SmartSite link can read it the moment this returns. There is no preview step and no draft: show the user the exact title, headline and full body text and get an explicit yes BEFORE calling this. One call per post; calling twice publishes two posts. descriptionHtml is HTML and only these tags are allowed: p br strong b em i u s ul ol li blockquote h1 h2 h3 h4 h5 h6 pre code div span a. TABLES ARE NOT ALLOWED — a <table> (or any other tag outside that list, including img) is refused with the offending tag named, so rewrite the content as paragraphs or lists rather than retrying. Links get rel=\"nofollow noopener noreferrer\" automatically. End the body with a link to the canonical post on swopme.co, i.e. <a href=\"https://www.swopme.co/blog/<slug>\">...</a>, so the SmartSite copy points back at the original. image is the cover image URL (https), normally https://www.swopme.co/blog/<slug>/og.png. The Blog tab is created on the SmartSite if it does not exist yet.",
+      inputSchema: {
+        title: z.string().min(1).max(200).describe('Post title'),
+        headline: z.string().min(1).max(300).describe('Short subtitle / standfirst shown under the title'),
+        descriptionHtml: z
+          .string()
+          .min(1)
+          .describe('Post body as HTML, allowed tags only, NO tables. End with a link to https://www.swopme.co/blog/<slug>'),
+        image: z.string().url().describe('Cover image URL (https), e.g. https://www.swopme.co/blog/<slug>/og.png'),
+        category: z.string().max(60).optional().describe("Category label, default 'General'"),
+        publishedAt: z.string().optional().describe('ISO timestamp to stamp the post with (default: now)'),
+        smartsiteId: z.string().optional().describe('Publish on this SmartSite (default: primary). Ids from swop_get_my_profile'),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    },
+    (args) => run(() => authedCall('POST', '/api/v5/mcp/smartsite/blog', omitUndefined(args))),
   );
 
   server.registerTool(
