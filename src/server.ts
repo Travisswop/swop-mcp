@@ -1292,11 +1292,11 @@ export function buildServer(authHeader?: string, opts: { profile?: ServerProfile
         level: z.enum(['full', 'proposal']).optional().describe('set_autonomy: full = trades without asking; proposal = asks first'),
         access: z
           .record(
-            z.enum(['perps', 'predictions', 'swaps', 'limitOrders', 'aave', 'vault', 'balances', 'strategy']),
+            z.enum(['perps', 'predictions', 'swaps', 'limitOrders', 'sends', 'aave', 'vault', 'balances', 'strategy']),
             accessControl,
           )
           .optional()
-          .describe('update_station: per-venue switches to change; omitted venues keep their value'),
+          .describe('update_station: per-venue switches to change; omitted venues keep their value. sends (money leaving the agent vault) can only be tightened here: { enabled: false } or { approvalRequired: true }; turning sends on is done in the Swop app'),
         limits: z
           .record(z.string(), z.number().min(0).nullable())
           .optional()
