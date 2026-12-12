@@ -43,6 +43,12 @@ SmartSite storefront (scope `smartsite.write`):
   Two-step: preview returns a sealed `previewId`; confirm resends the identical content,
   and each preview publishes at most once. The backend hosts the images; this server
   uploads nothing.
+- `swop_publish_blog`: publish a post on the SmartSite's Blog tab (title, headline,
+  HTML body, cover image). ONE call — no preview, no draft, so the caller must show the
+  user the content first. Allowed tags only and no tables; the body should end with a
+  link to the canonical `swopme.co/blog/<slug>` URL. Replaces the local
+  `swop-website/editorial/smartsite-publish.js` script, which cannot run outside
+  production any more (backend secrets isolation) and must not be made to.
 
 Account (scopes `profile.read`, `wallet.read`):
 - `swop_get_my_profile`, `swop_get_my_orders`, `swop_get_my_balances`,
